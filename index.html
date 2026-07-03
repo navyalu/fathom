@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+<title>Fathom — a quiet record of how you've been</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F5F4EF;
+    --surface: #FFFFFF;
+    --ink: #2B2A28;
+    --ink-soft: #6F6C64;
+    --ink-faint: #A6A299;
+    --line: #E1DED4;
+    --line-strong: #CFCBBD;
+    --accent: #5F6A56;
+    --accent-soft: #DDE2D6;
+
+    --happy: #B99A4E;
+    --calm:  #7C8F6E;
+    --anxious: #8B84A0;
+    --sad: #6E8A9C;
+    --angry: #B06A4C;
+
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Inter", -apple-system, sans-serif;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:760px;
+    padding:56px 24px 80px;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:48px;
+    padding-bottom:20px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .wordmark{
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:2rem;
+    letter-spacing:-0.01em;
+  }
+  .wordmark .dot{ color:var(--accent); }
+
+  .tagline{
+    font-size:0.78rem;
+    color:var(--ink-faint);
+    margin-top:4px;
+    letter-spacing:0.02em;
+  }
+
+  #user-controls{
+    display:none;
+    align-items:center;
+    gap:14px;
+  }
+  #user-email{
+    font-size:0.78rem;
+    color:var(--ink-faint);
+  }
+  .reset-link{
+    font-size:0.78rem;
+    color:var(--ink-faint);
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+    background:none;
+    border:none;
+    font-family:var(--sans);
+  }
+  .reset-link:hover{ color:var(--angry); }
+
+  /* ---------- month nav ---------- */
+  .month-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:28px;
+  }
+
+  #month-label{
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:1.5rem;
+  }
+
+  .nav-btns{ display:flex; gap:6px; }
+
+  .month-btn{
+    width:32px; height:32px;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    color:var(--ink-soft);
+    border-radius:50%;
+    font-size:1rem;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .18s ease;
+  }
+  .month-btn:hover{ border-color:var(--accent); color:var(--accent); }
+
+  /* ---------- calendar ---------- */
+  .weekdays{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:2px;
+    text-align:center;
+  }
+
+  .days{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+  }
+
+  .day{
+    aspect-ratio:1/1;
+    border-right:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    padding:8px 6px 0;
+    cursor:pointer;
+    position:relative;
+    transition:background .15s ease;
+  }
+  .day:nth-child(7n){ border-right:none; }
+  .day:hover:not(.empty){ background:var(--surface); }
+  .day.empty{ cursor:default; }
+
+  .day .num{
+    font-size:0.82rem;
+    color:var(--ink-soft);
+    font-variant-numeric:tabular-nums;
+  }
+  .day.today .num{
+    color:var(--accent);
+    font-weight:700;
+  }
+  .day.future .num{ color:var(--ink-faint); opacity:.5; }
+  .day.future{ cursor:default; }
+
+  .mood-bar{
+    display:flex;
+    width:100%;
+    height:4px;
+    border-radius:2px;
+    overflow:hidden;
+    margin-bottom:8px;
+  }
+  .mood-bar span{ flex:1; }
+
+  .note-mark{
+    position:absolute;
+    top:8px;
+    right:8px;
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:var(--ink-faint);
+  }
+
+  /* ---------- legend ---------- */
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-top:22px;
+    padding-top:18px;
+  }
+  .legend span{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:0.72rem;
+    color:var(--ink-soft);
+  }
+  .legend i{
+    width:8px; height:8px;
+    border-radius:50%;
+    display:inline-block;
+  }
+
+  /* ---------- monthly ledger ---------- */
+  .ledger{ margin-top:44px; }
+  .ledger-label{
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    margin-bottom:10px;
+  }
+  .ledger-bar{
+    display:flex;
+    width:100%;
+    height:10px;
+    border-radius:5px;
+    overflow:hidden;
+    background:var(--line);
+    margin-bottom:16px;
+  }
+  .ledger-bar span{ height:100%; }
+
+  .reflection{
+    font-family:var(--serif);
+    font-size:1.05rem;
+    line-height:1.55;
+    color:var(--ink);
+    font-weight:400;
+  }
+  .reflection.empty{
+    color:var(--ink-faint);
+    font-family:var(--sans);
+    font-size:0.9rem;
+  }
+
+  /* ---------- modal (mood entry) ---------- */
+  .modal{
+    position:fixed; inset:0;
+    background:rgba(43,42,40,0.35);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    opacity:0; pointer-events:none;
+    transition:opacity .25s ease;
+    padding:20px;
+  }
+  .modal.active{ opacity:1; pointer-events:all; }
+
+  .modal-card{
+    background:var(--surface);
+    border-radius:18px;
+    padding:36px;
+    width:100%;
+    max-width:400px;
+    box-shadow:0 30px 70px rgba(43,42,40,0.18);
+    transform:translateY(16px);
+    transition:transform .3s ease;
+  }
+  .modal.active .modal-card{ transform:translateY(0); }
+
+  .modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:24px;
+  }
+  #modal-date{
+    font-family:var(--serif);
+    font-size:1.4rem;
+    font-weight:500;
+  }
+  .close{
+    background:none; border:none;
+    font-size:1.3rem;
+    color:var(--ink-faint);
+    cursor:pointer;
+    line-height:1;
+  }
+  .close:hover{ color:var(--ink); }
+
+  .modal-sub{
+    font-size:0.78rem;
+    color:var(--ink-faint);
+    margin-bottom:14px;
+  }
+
+  .mood-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:22px;
+  }
+  .chip{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:9px 14px;
+    border-radius:20px;
+    border:1px solid var(--line-strong);
+    font-size:0.83rem;
+    color:var(--ink-soft);
+    cursor:pointer;
+    background:var(--surface);
+    transition:all .18s ease;
+  }
+  .chip i{
+    width:8px; height:8px;
+    border-radius:50%;
+    display:inline-block;
+  }
+  .chip:hover{ border-color:var(--ink-faint); }
+  .chip.selected{
+    border-color:transparent;
+    color:#fff;
+    font-weight:600;
+  }
+  .chip.selected.happy{ background:var(--happy); }
+  .chip.selected.calm{ background:var(--calm); }
+  .chip.selected.anxious{ background:var(--anxious); }
+  .chip.selected.sad{ background:var(--sad); }
+  .chip.selected.angry{ background:var(--angry); }
+  .chip.selected i{ background:rgba(255,255,255,0.7); }
+
+  textarea{
+    width:100%;
+    min-height:100px;
+    padding:14px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font-family:var(--sans);
+    font-size:0.9rem;
+    color:var(--ink);
+    background:var(--bg);
+    resize:none;
+    outline:none;
+    transition:border-color .18s ease;
+  }
+  textarea:focus{ border-color:var(--accent); background:var(--surface); }
+
+  .save{
+    width:100%;
+    margin-top:18px;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    background:var(--ink);
+    color:#fff;
+    font-family:var(--sans);
+    font-size:0.92rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .18s ease;
+  }
+  .save:hover{ background:var(--accent); }
+  .save:disabled{ opacity:.6; cursor:default; }
+
+  .modal-footer-note{
+    margin-top:14px;
+    font-size:0.72rem;
+    color:var(--ink-faint);
+    text-align:center;
+  }
+
+  footer{
+    margin-top:56px;
+    text-align:center;
+    font-size:0.75rem;
+    color:var(--ink-faint);
+    padding-top:20px;
+    border-top:1px solid var(--line);
+  }
+
+  /* ---------- auth overlay ---------- */
+  .auth-overlay{
+    position:fixed; inset:0;
+    background:var(--bg);
+    z-index:200;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .auth-overlay.hidden{
+    opacity:0;
+    pointer-events:none;
+    transform:scale(1.02);
+  }
+
+  .auth-card{
+    background:var(--surface);
+    border-radius:20px;
+    padding:44px 36px;
+    width:100%;
+    max-width:380px;
+    box-shadow:0 30px 70px rgba(43,42,40,0.1);
+    text-align:center;
+  }
+  .auth-card h2{
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:1.7rem;
+    margin-bottom:8px;
+  }
+  .auth-card p{
+    font-size:0.85rem;
+    color:var(--ink-faint);
+    margin-bottom:28px;
+  }
+
+  .field{ text-align:left; margin-bottom:14px; }
+  .field label{
+    display:block;
+    font-size:0.7rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-faint);
+    margin-bottom:6px;
+  }
+  .field input{
+    width:100%;
+    padding:13px 14px;
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    font-family:var(--sans);
+    font-size:0.92rem;
+    color:var(--ink);
+    background:var(--bg);
+    outline:none;
+    transition:border-color .18s ease;
+  }
+  .field input:focus{ border-color:var(--accent); background:var(--surface); }
+
+  .auth-btn{
+    width:100%;
+    padding:14px;
+    margin-top:8px;
+    border:none;
+    border-radius:10px;
+    background:var(--ink);
+    color:#fff;
+    font-size:0.92rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .18s ease;
+  }
+  .auth-btn:hover{ background:var(--accent); }
+  .auth-btn:disabled{ opacity:.6; cursor:default; }
+
+  .auth-toggle{
+    margin-top:20px;
+    font-size:0.82rem;
+    color:var(--ink-faint);
+    cursor:pointer;
+  }
+  .auth-toggle span{ color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
+
+  .auth-error{
+    font-size:0.78rem;
+    color:var(--angry);
+    margin-top:12px;
+    min-height:1em;
+  }
+
+  .config-warning{
+    position:fixed;
+    bottom:20px; left:20px; right:20px;
+    max-width:500px;
+    margin:0 auto;
+    background:#2B2A28;
+    color:#F5F4EF;
+    padding:16px 20px;
+    border-radius:12px;
+    font-size:0.8rem;
+    line-height:1.5;
+    z-index:300;
+  }
+  .config-warning code{
+    background:rgba(255,255,255,0.12);
+    padding:2px 6px;
+    border-radius:4px;
+  }
+
+  @media (max-width:520px){
+    .wrap{ padding:36px 16px 60px; }
+    .wordmark{ font-size:1.6rem; }
+    #month-label{ font-size:1.2rem; }
+    .day{ padding:6px 4px 0; }
+    .day .num{ font-size:0.72rem; }
+    .legend{ gap:10px; }
+    .legend span{ font-size:0.65rem; }
+    .modal-card, .auth-card{ padding:26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="auth-overlay">
+  <div class="auth-card">
+    <div id="signup-form">
+      <h2>join fathom.</h2>
+      <p>a quiet, private place to log how you've been.</p>
+
+      <div class="field">
+        <label>email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>password</label>
+        <input type="password" id="reg-pass" placeholder="at least 6 characters">
+      </div>
+
+      <button class="auth-btn" id="signup-btn">create account</button>
+      <div class="auth-error" id="signup-error"></div>
+      <div class="auth-toggle" id="to-login">already have an account? <span>log in</span></div>
+    </div>
+
+    <div id="login-form" style="display:none;">
+      <h2>welcome back.</h2>
+      <p>continue your record.</p>
+
+      <div class="field">
+        <label>email</label>
+        <input type="email" id="log-email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>password</label>
+        <input type="password" id="log-pass" placeholder="••••••••">
+      </div>
+
+      <button class="auth-btn" id="login-btn">log in</button>
+      <div class="auth-error" id="login-error"></div>
+      <div class="auth-toggle" id="to-signup">new here? <span>create an account</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="wordmark">fathom<span class="dot">.</span></div>
+      <div class="tagline">a quiet record of how you've been</div>
+    </div>
+    <div id="user-controls">
+      <span id="user-email"></span>
+      <button class="reset-link" id="logout-btn">log out</button>
+    </div>
+  </header>
+
+  <div class="month-row">
+    <h2 id="month-label">Loading</h2>
+    <div class="nav-btns">
+      <button class="month-btn" id="prev-btn" aria-label="Previous month">‹</button>
+      <button class="month-btn" id="next-btn" aria-label="Next month">›</button>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+  </div>
+
+  <div class="days" id="days-container"></div>
+
+  <div class="legend">
+    <span><i style="background:var(--happy)"></i>happy</span>
+    <span><i style="background:var(--calm)"></i>calm</span>
+    <span><i style="background:var(--anxious)"></i>anxious</span>
+    <span><i style="background:var(--sad)"></i>sad</span>
+    <span><i style="background:var(--angry)"></i>angry</span>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-label">this month, in proportion</div>
+    <div class="ledger-bar" id="ledger-bar"></div>
+    <div class="reflection empty" id="reflection">Log a few days to see how the month adds up.</div>
+  </div>
+
+  <footer>synced privately to your own account via Supabase.</footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="mood-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="modal-date">Date</h2>
+      <button class="close" id="close-btn">×</button>
+    </div>
+    <div class="modal-sub">choose up to three moods</div>
+
+    <div class="mood-chips" id="mood-chips">
+      <div class="chip happy" data-mood="happy"><i style="background:var(--happy)"></i>happy</div>
+      <div class="chip calm" data-mood="calm"><i style="background:var(--calm)"></i>calm</div>
+      <div class="chip anxious" data-mood="anxious"><i style="background:var(--anxious)"></i>anxious</div>
+      <div class="chip sad" data-mood="sad"><i style="background:var(--sad)"></i>sad</div>
+      <div class="chip angry" data-mood="angry"><i style="background:var(--angry)"></i>angry</div>
+    </div>
+
+    <textarea id="note-text" placeholder="anything you want to remember about today..."></textarea>
+
+    <button class="save" id="save-btn">save</button>
+    <div class="modal-footer-note">stored in your account · only you can see it</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ======================================================
+  // 1. FILL THESE IN with YOUR OWN Supabase project values
+  //    Project Settings -> API -> Project URL / anon public key
+  // ======================================================
+  const SUPABASE_URL = "https://fmlwuiufdfxmeustaqrp.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtbHd1aXVmZGZ4bWV1c3RhcXJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwNzA4NDYsImV4cCI6MjA5ODY0Njg0Nn0.hJns8TCaRYBSeyijQYPZVurReTvkjM3TYKPDpDK9TGE";
+  // ======================================================
+
+  const configured = !SUPABASE_URL.includes("YOUR_SUPABASE") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+
+  if(!configured){
+    const warn = document.createElement('div');
+    warn.className = 'config-warning';
+    warn.innerHTML = "Add your Supabase <code>URL</code> and <code>anon key</code> near the top of the &lt;script&gt; tag to activate this app.";
+    document.body.appendChild(warn);
+    return;
+  }
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const MOOD_COLORS = {
+    happy: '#B99A4E', calm: '#7C8F6E', anxious: '#8B84A0', sad: '#6E8A9C', angry: '#B06A4C'
+  };
+  const MOOD_WORDS = {
+    happy: 'lightness', calm: 'steadiness', anxious: 'unease', sad: 'heaviness', angry: 'friction'
+  };
+
+  const today = new Date();
+  let state = {
+    month: today.getMonth(),
+    year: today.getFullYear(),
+    selectedDate: null,
+    selectedMoods: [],
+    user: null,
+    entries: {}
+  };
+
+  const el = {
+    authOverlay: document.getElementById('auth-overlay'),
+    signupForm: document.getElementById('signup-form'),
+    loginForm: document.getElementById('login-form'),
+    daysContainer: document.getElementById('days-container'),
+    monthLabel: document.getElementById('month-label'),
+    prevBtn: document.getElementById('prev-btn'),
+    nextBtn: document.getElementById('next-btn'),
+    modal: document.getElementById('mood-modal'),
+    modalDate: document.getElementById('modal-date'),
+    closeBtn: document.getElementById('close-btn'),
+    chips: document.querySelectorAll('.chip'),
+    noteInput: document.getElementById('note-text'),
+    saveBtn: document.getElementById('save-btn'),
+    ledgerBar: document.getElementById('ledger-bar'),
+    reflection: document.getElementById('reflection'),
+    userControls: document.getElementById('user-controls'),
+    userEmail: document.getElementById('user-email'),
+    logoutBtn: document.getElementById('logout-btn')
+  };
+
+  function dateKey(y,m,d){ return `${y}-${m+1}-${d}`; }
+
+  // ---------- AUTH ----------
+  document.getElementById('to-login').onclick = ()=>{
+    el.signupForm.style.display = 'none';
+    el.loginForm.style.display = 'block';
+  };
+  document.getElementById('to-signup').onclick = ()=>{
+    el.loginForm.style.display = 'none';
+    el.signupForm.style.display = 'block';
+  };
+
+  document.getElementById('signup-btn').onclick = async ()=>{
+    const btn = document.getElementById('signup-btn');
+    const errEl = document.getElementById('signup-error');
+    errEl.textContent = '';
+    const email = document.getElementById('reg-email').value.trim();
+    const pass = document.getElementById('reg-pass').value.trim();
+    if(!email || !pass){ errEl.textContent = 'Enter an email and password.'; return; }
+
+    btn.disabled = true; btn.textContent = 'creating...';
+    const { data, error } = await db.auth.signUp({ email, password: pass });
+    btn.disabled = false; btn.textContent = 'create account';
+
+    if(error){ errEl.textContent = error.message; return; }
+    if(data.user && !data.session){
+      errEl.style.color = 'var(--accent)';
+      errEl.textContent = 'Check your email to confirm your account, then log in.';
+      return;
+    }
+    onLogin(data.user);
+  };
+
+  document.getElementById('login-btn').onclick = async ()=>{
+    const btn = document.getElementById('login-btn');
+    const errEl = document.getElementById('login-error');
+    errEl.textContent = '';
+    const email = document.getElementById('log-email').value.trim();
+    const pass = document.getElementById('log-pass').value.trim();
+    if(!email || !pass){ errEl.textContent = 'Enter your email and password.'; return; }
+
+    btn.disabled = true; btn.textContent = 'logging in...';
+    const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
+    btn.disabled = false; btn.textContent = 'log in';
+
+    if(error){ errEl.textContent = 'Incorrect email or password.'; return; }
+    onLogin(data.user);
+  };
+
+  el.logoutBtn.onclick = async ()=>{
+    await db.auth.signOut();
+    location.reload();
+  };
+
+  function onLogin(user){
+    state.user = user;
+    el.authOverlay.classList.add('hidden');
+    el.userControls.style.display = 'flex';
+    el.userEmail.textContent = user.email;
+    fetchEntries();
+  }
+
+  async function checkSession(){
+    const { data: { session } } = await db.auth.getSession();
+    if(session){ onLogin(session.user); }
+  }
+
+  // ---------- DATA ----------
+  async function fetchEntries(){
+    const { year, month, user } = state;
+    if(!user) return;
+    const prefix = `${year}-${month+1}-`;
+
+    const { data, error } = await db
+      .from('entries')
+      .select('*')
+      .eq('user_id', user.id)
+      .like('date_key', `${prefix}%`);
+
+    state.entries = {};
+    if(!error && data){
+      data.forEach(row => { state.entries[row.date_key] = row; });
+    }
+    renderCalendar();
+  }
+
+  async function saveEntry(){
+    const note = el.noteInput.value.trim();
+    const key = state.selectedDate;
+    const moods = state.selectedMoods;
+
+    el.saveBtn.disabled = true;
+    el.saveBtn.textContent = 'saving...';
+
+    try{
+      if(!note && moods.length === 0){
+        await db.from('entries').delete().eq('user_id', state.user.id).eq('date_key', key);
+        delete state.entries[key];
+      } else {
+        const { data, error } = await db.from('entries')
+          .upsert({ user_id: state.user.id, date_key: key, moods, note }, { onConflict: 'user_id,date_key' })
+          .select().single();
+        if(error) throw error;
+        state.entries[key] = data;
+      }
+      closeModal();
+      renderCalendar();
+    }catch(e){
+      alert('Could not save: ' + e.message);
+    }finally{
+      el.saveBtn.disabled = false;
+      el.saveBtn.textContent = 'save';
+    }
+  }
+
+  // ---------- RENDER ----------
+  function renderCalendar(){
+    const { month, year } = state;
+    el.daysContainer.innerHTML = '';
+    el.monthLabel.textContent = new Intl.DateTimeFormat('en-US', { month:'long', year:'numeric' }).format(new Date(year, month));
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+
+    for(let i=0;i<firstDay;i++){
+      const d = document.createElement('div');
+      d.className = 'day empty';
+      el.daysContainer.appendChild(d);
+    }
+
+    const monthMoods = [];
+
+    for(let day=1; day<=daysInMonth; day++){
+      const dayEl = document.createElement('div');
+      dayEl.className = 'day';
+
+      const cellDate = new Date(year, month, day);
+      const isToday = sameDate(cellDate, today);
+      const isFuture = cellDate > today;
+
+      if(isToday) dayEl.classList.add('today');
+      if(isFuture) dayEl.classList.add('future');
+
+      const key = dateKey(year, month, day);
+      const entry = state.entries[key];
+      if(entry?.moods?.length) monthMoods.push(...entry.moods);
+
+      const num = document.createElement('div');
+      num.className = 'num';
+      num.textContent = day;
+      dayEl.appendChild(num);
+
+      if(entry?.moods?.length){
+        const bar = document.createElement('div');
+        bar.className = 'mood-bar';
+        entry.moods.forEach(m=>{
+          const seg = document.createElement('span');
+          seg.style.background = MOOD_COLORS[m];
+          bar.appendChild(seg);
+        });
+        dayEl.appendChild(bar);
+      } else {
+        const spacer = document.createElement('div');
+        spacer.className = 'mood-bar';
+        spacer.style.background = 'transparent';
+        dayEl.appendChild(spacer);
+      }
+
+      if(entry?.note){
+        const mark = document.createElement('div');
+        mark.className = 'note-mark';
+        dayEl.appendChild(mark);
+      }
+
+      if(!isFuture){
+        dayEl.addEventListener('click', ()=> openModal(day, key));
+      }
+
+      el.daysContainer.appendChild(dayEl);
+    }
+
+    renderLedger(monthMoods);
+  }
+
+  function sameDate(a,b){
+    return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+  }
+
+  function renderLedger(moods){
+    el.ledgerBar.innerHTML = '';
+    if(moods.length === 0){
+      el.reflection.textContent = 'Log a few days to see how the month adds up.';
+      el.reflection.classList.add('empty');
+      return;
+    }
+    const counts = moods.reduce((acc,m)=>{ acc[m]=(acc[m]||0)+1; return acc; }, {});
+    const sorted = Object.entries(counts).sort((a,b)=> b[1]-a[1]);
+    const total = moods.length;
+
+    sorted.forEach(([mood,count])=>{
+      const seg = document.createElement('span');
+      seg.style.background = MOOD_COLORS[mood];
+      seg.style.flex = count;
+      el.ledgerBar.appendChild(seg);
+    });
+
+    const dominant = sorted[0][0];
+    const dominantPct = Math.round((sorted[0][1]/total)*100);
+    const secondary = sorted[1] ? sorted[1][0] : null;
+
+    let text = `${dominantPct}% of logged days carried some ${MOOD_WORDS[dominant]}.`;
+    if(secondary){
+      text += ` ${MOOD_WORDS[secondary].charAt(0).toUpperCase()+MOOD_WORDS[secondary].slice(1)} showed up often too.`;
+    }
+    el.reflection.textContent = text;
+    el.reflection.classList.remove('empty');
+  }
+
+  function openModal(day, key){
+    if(!state.user) return;
+    state.selectedDate = key;
+    const entry = state.entries[key];
+    state.selectedMoods = entry?.moods ? [...entry.moods] : [];
+    el.noteInput.value = entry?.note || '';
+
+    const d = new Date(state.year, state.month, day);
+    el.modalDate.textContent = new Intl.DateTimeFormat('en-US', { month:'long', day:'numeric' }).format(d);
+
+    updateChips();
+    el.modal.classList.add('active');
+  }
+
+  function closeModal(){ el.modal.classList.remove('active'); }
+
+  function updateChips(){
+    el.chips.forEach(chip=>{
+      const mood = chip.dataset.mood;
+      chip.classList.toggle('selected', state.selectedMoods.includes(mood));
+    });
+  }
+
+  el.prevBtn.addEventListener('click', ()=>{
+    state.month--;
+    if(state.month < 0){ state.month = 11; state.year--; }
+    fetchEntries();
+  });
+
+  el.nextBtn.addEventListener('click', ()=>{
+    state.month++;
+    if(state.month > 11){ state.month = 0; state.year++; }
+    fetchEntries();
+  });
+
+  el.closeBtn.addEventListener('click', closeModal);
+  el.modal.addEventListener('click', e=>{ if(e.target === el.modal) closeModal(); });
+
+  el.chips.forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const mood = chip.dataset.mood;
+      const idx = state.selectedMoods.indexOf(mood);
+      if(idx > -1){ state.selectedMoods.splice(idx,1); }
+      else if(state.selectedMoods.length < 3){ state.selectedMoods.push(mood); }
+      updateChips();
+    });
+  });
+
+  el.saveBtn.addEventListener('click', saveEntry);
+
+  checkSession();
+  renderCalendar();
+})();
+</script>
+
+</body>
+</html>
